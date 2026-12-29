@@ -2,8 +2,16 @@
 
 Installs [CrewChief](https://thecrewchief.org/) into the linux-simracing-utils Wine environment.
 
-Pick **CrewChief** in the `lsu install` menu, or run:
+Add it to an install with:
 
 ```bash
-lsu install --plugins crewchief
+lsu plugin add crewchief
 ```
+
+To uninstall it again:
+
+```bash
+lsu plugin remove crewchief
+```
+
+This uninstalls the CrewChief msi. Its settings and sound packs stay.

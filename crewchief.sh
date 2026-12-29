@@ -3,7 +3,7 @@
 # CrewChief (https://thecrewchief.org/) plugin for linux-simracing-utils. See
 # plugins/example/ for how plugins work.
 
-source <(lsu helper common)
+source "$(lsu helper dep lsu-bash --from "${BASH_SOURCE[0]}")/lsu-common.sh" || exit 1
 
 lsu_plugin_init
 
@@ -82,6 +82,34 @@ plugin_install() {
   else
     lsu_success "CrewChief successfully installed."
   fi
+}
+
+# The msi is uninstalled by the product code Wine lists for it, since the
+# msi file itself is not kept.
+plugin_remove() {
+  local code
+
+  if [[ -z "$(crewchief_installed_version)" ]]; then
+    lsu_info "CrewChief is not installed."
+  else
+    # Wine prints the list on stderr.
+    code="$(wine uninstaller --list 2>&1 | tr -d '\r' | grep -i -m1 '|||CrewChief' | cut -d '|' -f 1 || true)"
+    [[ -n "$code" ]] \
+      || lsu_unsupported "CrewChief has no uninstall entry in the prefix, so it stays. Delete ${CREWCHIEF_DIR} by hand to remove it."
+
+    lsu_info "Uninstalling CrewChief..."
+    wine msiexec /x "$code" /qn /l*v "$CREWCHIEF_LOG" > /dev/null 2>&1 || true
+
+    [[ ! -f "${CREWCHIEF_DIR}/CrewChiefV4.exe" ]] \
+      || lsu_fail "CrewChief could not be uninstalled. Close CrewChief if it is running and try again, see ${CREWCHIEF_LOG}"
+
+    rm -f "${CREWCHIEF_DIR}/.crewchief-version"
+    rmdir "$CREWCHIEF_DIR" 2> /dev/null || true
+  fi
+
+  lsu_remove_launchers 'CrewChief'
+
+  lsu_success "CrewChief removed. Its settings and sound packs in your Wine user folder were left in place."
 }
 
 lsu_plugin_dispatch "$@"
